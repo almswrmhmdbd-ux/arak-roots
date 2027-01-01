@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دفتر عروق الأراك</title>
+<style>
+ body { font-family: sans-serif; margin: 0; padding: 16px; background: #f3f0e8; }
+ h1 { font-size: 20px; }
+ label { display: block; margin-top: 12px; font-weight: bold; }
+ input, select, textarea, button { width: 100%; padding: 10px; font-size: 16px; box-sizing: border-box; margin-top: 4px; }
+ button { background: #2e7d32; color: white; border: none; border-radius: 8px; margin-top: 16px; }
+ .item { background: white; padding: 10px; margin-top: 10px; border-radius: 8px; }
+ img { max-width: 100%; border-radius: 8px; }
+</style>
+</head>
+<body>
+<h1>دفتر عروق الأراك</h1>
+
+<button onclick="getLocation()">خذ موقعي الحالي</button>
+<div id="loc">الموقع: لم يتحدد</div>
+
+<label>اتجاه العرق</label>
+<select id="dir">
+ <option>شمال</option><option>جنوب</option><option>شرق</option><option>غرب</option>
+ <option>شمال شرق</option><option>شمال غرب</option><option>جنوب شرق</option><option>جنوب غرب</option>
+ <option>ما لقيت عرق</option>
+</select>
+
+<label>العمق بالسنتيمتر</label>
+<input id="depth" type="number" placeholder="مثال: 15">
+
+<label>صورة الحفرة</label>
+<input id="photo" type="file" accept="image/*" capture="environment">
+
+<label>ملاحظة</label>
+<textarea id="note" rows="2"></textarea>
+
+<button onclick="save()">احفظ الحفرة</button>
+
+<h2>الحفر المسجلة</h2>
+<div id="list"></div>
+
+<script>
+let pos = null;
+let data = JSON.parse(localStorage.getItem('holes') || '[]');
+
+function getLocation() {
+ navigator.geolocation.getCurrentPosition(p => {
+ pos = { lat: p.coords.latitude, lng: p.coords.longitude };
+ document.getElementById('loc').textContent = 'الموقع: ' + pos.lat.toFixed(6) + ' , ' + pos.lng.toFixed(6);
+ }, () => alert('ما قدرت أحدد الموقع، فعّل الـ GPS'), { enableHighAccuracy: true });
+}
+
+function save() {
+ if (!pos) { alert('خذ الموقع أولاً'); return; }
+ const file = document.getElementById('photo').files[0];
+ const finish = img => {
+ data.push({
+ pos: pos,
+ dir: document.getElementById('dir').value,
+ depth: document.getElementById('depth').value,
+ note: document.getElementById('note').value,
+ img: img,
+ time: new Date().toLocaleString('ar')
+ });
+ localStorage.setItem('holes', JSON.stringify(data));
+ render();
+ };
+ if (file) {
+ const r = new FileReader();
+ r.onload = e => finish(e.target.result);
+ r.readAsDataURL(file);
+ } else { finish(''); }
+}
+
+function render() {
+ const list = document.getElementById('list');
+ list.innerHTML = '';
+ data.slice().reverse().forEach(h => {
+ const d = document.createElement('div');
+ d.className = 'item';
+ d.innerHTML = '<b>' + h.time + '</b><br>الاتجاه: ' + h.dir + '<br>العمق: ' + h.depth + ' سم<br>' + h.pos.lat.toFixed(6) + ' , ' + h.pos.lng.toFixed(6) + '<br>' + h.note + (h.img ? '<br><img src="' + h.img + '">' : '');
+ list.appendChild(d);
+ });
+}
+render();
+</script>
+</body>
+</html>
